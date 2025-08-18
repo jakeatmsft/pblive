@@ -3,22 +3,79 @@
 
 {% block base %}
 	{% if question.maximum == 1 %}
-		<div>
+		<div id="mcq_single" data-question="{{ question_num }}">
 			{% for answer in question.answers %}
 				<button class="ui button{% if user.answers and answer in user.answers|index:question_num %} primary{% endif %}"
-				        onclick="socket.emit('answer', {{ question_num }}, ['{{ answer }}']);">{{ answer }}</button>
+				        data-answer="{{ answer }}">{{ answer }}</button>
 			{% endfor %}
 		</div>
+		<button id="mcq_single_submit" class="ui primary disabled button" disabled>Submit</button>
+
+		<script>
+		// Single choice logic
+		(function(){
+		    let selected = null;
+		    $('#mcq_single').on('click', '.ui.button', function() {
+		        $('#mcq_single .ui.button').removeClass('primary');
+		        $(this).addClass('primary');
+		        selected = $(this).data('answer');
+		        $('#mcq_single_submit').removeClass('disabled').prop('disabled', false);
+		    });
+		    $('#mcq_single_submit').on('click', function() {
+		        if (!selected) return;
+		        showConfirm(function () {
+		            socket.emit('answer', {{ question_num }}, [selected]);
+		        });
+		    });
+		})();
+		</script>
 	{% else %}
 		<div class="ui form">
 			{% for answer in question.answers %}
 				<div class="inline field">
 					<div class="ui checkbox">
-						<input type="checkbox" class="mcq_checkbox" data-answer="{{ answer }}" onchange="socket.emit('answer', {{ question_num }}, $('.mcq_checkbox:checked').map(function(i,e){return e.dataset.answer;}).get());">
+						<input type="checkbox" class="mcq_checkbox" data-answer="{{ answer }}">
 						<label>{{ answer }}</label>
 					</div>
 				</div>
 			{% endfor %}
 		</div>
+		<button id="mcq_multi_submit" class="ui primary button">Submit</button>
+		<script>
+		// Multi choice logic
+		(function(){
+		    $('#mcq_multi_submit').on('click', function(){
+		        const answers = $('.mcq_checkbox:checked').map(function(_i,e){return e.dataset.answer;}).get();
+		        if(!answers.length) return;
+		        showConfirm(function(){ socket.emit('answer', {{ question_num }}, answers); });
+		    });
+		})();
+		</script>
 	{% endif %}
+	
+<script>
+$(function(){
+    // single choice logic
+    let selected=null;
+    $('#mcq_single').on('click','.ui.button',function(){
+        $('#mcq_single .ui.button').removeClass('primary');
+        $(this).addClass('primary');
+        selected=$(this).data('answer');
+        $('#mcq_single_submit').removeClass('disabled').prop('disabled',false);
+    });
+
+    $('#mcq_single_submit').on('click',function(){
+        if(!selected) return;
+        showConfirm(function(){ socket.emit('answer', {{ question_num }}, [selected]); });
+    });
+
+    // multi choice
+    $('#mcq_multi_submit').on('click',function(){
+        const answers=$('.mcq_checkbox:checked').map(function(_i,e){return e.dataset.answer;}).get();
+        if(!answers.length) return;
+        showConfirm(function(){ socket.emit('answer', {{ question_num }}, answers); });
+    });
+});
+</script>
+
 {% endblock %}

@@ -14,7 +14,24 @@
         socket.onmessage = (event) => {
             const payload = JSON.parse(event.data);
             if (payload.update_html) {
-                document.getElementById('session_main').innerHTML = payload.update_html;
+                const main = document.getElementById('session_main');
+                main.innerHTML = payload.update_html;
+
+                // Re-execute inline scripts inside injected fragment in a
+                // browser-compatible way: create a new <script> element so
+                // that the JS engine parses it instead of relying on eval.
+                main.querySelectorAll('script').forEach(orig => {
+                    const copy = document.createElement('script');
+                    if (orig.type) copy.type = orig.type;
+                    if (orig.src) {
+                        copy.src = orig.src;
+                    } else {
+                        copy.textContent = orig.textContent;
+                    }
+                    document.head.appendChild(copy);
+                    // Remove the original to avoid duplicates
+                    orig.remove();
+                });
             }
             if (payload.update_left) {
                 document.getElementById('pblive-left').innerHTML = payload.update_left;

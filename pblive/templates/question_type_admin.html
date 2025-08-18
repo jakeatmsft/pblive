@@ -1,13 +1,17 @@
 {% extends 'question_admin.html' %}
+{% load set_tags %}
+{% load quiz_extras %}
+{% question_at session question_num as question %}
 
 {% block base %}
-	{% if session.questions[question_num].revealed %}
+{% if revealed %}
 		<ul class="ui list">
-			{% for answer, users in data.unique_answers_for_question(session, question_num).items() %}
+			{% unique_answers data session question_num as ans_list %}
+			{% for answer, users in ans_list %}
 				<li style="line-height: 32px;">
-					{{ session.questions[question_num].answer_form.replace('$1', answer) }}:
+					{{ question.answer_form|placeholder:answer|safe }}:
 					{% for user in users %}
-						<button class="ui button" style="background-color: {{ user.colour[1] }}; width: 32px; height: 32px; padding: 0 0;">{{ user.colour[0] }}</button>
+						<button class="ui button" style="background-color: {{ user.colour|index:1 }}; width: 32px; height: 32px; padding: 0 0;">{{ user.colour|index:0 }}</button>
 					{% endfor %}
 				</li>
 			{% endfor %}

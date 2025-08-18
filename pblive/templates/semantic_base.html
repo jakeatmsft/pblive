@@ -1,6 +1,7 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
+
     <head>
 		<!-- Standard Meta -->
 		<meta charset="utf-8" />
@@ -15,8 +16,8 @@
 	</head>
 	<body>
 		<div id="pblive-container" class="ui container">
-			<div id="pblive-left" style="width: 32px; margin-right: 16px; float: left;">&nbsp;</div>
-			<div id="pblive-main" style="width: calc(100% - 48px); float: left;">
+			<div id="pblive-left">&nbsp;</div>
+			<div id="pblive-main">
 				{% block main %}{% endblock main %}
 			</div>
 			<div style="clear: both;"></div>
@@ -24,6 +25,7 @@
 
         <script src="{% static 'vendor/jquery/jquery-3.1.1.min.js' %}"></script>
         <script src="{% static 'vendor/semantic-ui/semantic.min.js' %}"></script>
+        <script src="{% static 'vendor/qrcode-js/qrcode.min.js' %}"></script>
         <script>
             // Basic websocket helper (future: move to separate file)
             function pbliveConnect(sessionSlug) {
@@ -31,8 +33,16 @@
                 const wsUrl = `${wsScheme}://${window.location.host}/ws/session/${sessionSlug}/`;
                 const socket = new WebSocket(wsUrl);
 
+                // Provide minimal Socket.IO-like `emit` helper so that
+                // legacy templates calling `socket.emit(event, ...args)`
+                // keep working.
+                socket.emit = function (eventName, ...args) {
+                    socket.send(JSON.stringify({ action: eventName, args: args }));
+                };
+
                 socket.onmessage = (event) => {
-                    console.log('WS message', event.data);
+                    // Default logger; overridden by page-specific handlers
+                    try { const j = JSON.parse(event.data); console.log('WS', j); } catch(e) { console.log('WS', event.data); }
                 };
 
                 socket.onopen = () => {
@@ -42,7 +52,33 @@
                 socket.onclose = () => console.log('WS closed');
                 return socket;
             }
+
+            // -------------------------------------------------------------
+            // Global confirmation modal
+            // -------------------------------------------------------------
+
+            function showConfirm(callback) {
+                const modal = $('#pblive-confirm-modal');
+                modal.modal({
+                    closable: false,
+                    onApprove: function () {
+                        callback();
+                    }
+                }).modal('show');
+            }
         </script>
+
+        <!-- Confirmation modal -->
+        <div id="pblive-confirm-modal" class="ui mini modal">
+            <div class="header">Confirm answer</div>
+            <div class="content">
+                <p>Is this your final answer?</p>
+            </div>
+            <div class="actions">
+                <div class="ui cancel button">Cancel</div>
+                <div class="ui approve primary button">Yes</div>
+            </div>
+        </div>
 		{% block script %}{% endblock script %}
 	</body>
 </html>

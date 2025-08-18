@@ -3,9 +3,24 @@
 from django.http import HttpResponse
 
 
+from django.shortcuts import redirect
+
+
 def index(request):  # noqa: D401, ANN001
-    """Basic health-check view to confirm Django setup works."""
-    return HttpResponse('PBLive (Django scaffolding) is up.')
+    """Landing page – list available sessions to join.
+
+    If exactly one session exists redirect straight to it for convenience.
+    """
+
+    sessions = list(models.Session.objects.all().order_by("name"))
+
+    if not sessions:
+        return HttpResponse("No sessions configured.")
+
+    if len(sessions) == 1:
+        return redirect("session_view", name=sessions[0].name)
+
+    return render(request, "index.html", {"sessions": sessions})
 
 
 from django.shortcuts import get_object_or_404, render
@@ -43,3 +58,25 @@ def admin_session_view(request, name):  # noqa: D401, ANN001
             'session': session,
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Host landing page – list all sessions to administrate
+# ---------------------------------------------------------------------------
+
+
+def host_index(request):  # noqa: D401, ANN001
+    """Render admin_session.html for the first session or list view if many."""
+
+    sessions = list(models.Session.objects.all().order_by("name"))
+
+    if not sessions:
+        return render(request, "admin.html", {"sessions": []})
+
+    if len(sessions) == 1:
+        # Directly render admin for the single session
+        session = sessions[0]
+        return render(request, "admin_session.html", {"session": session})
+
+    # Multiple sessions – show selection list
+    return render(request, "admin.html", {"sessions": sessions})

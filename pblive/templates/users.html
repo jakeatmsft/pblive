@@ -1,12 +1,18 @@
+{% load quiz_extras %}
+
 {% if user.sid in data.users and user.colour %}
 	<div>YOU:</div>
-	<div><button class="ui button" style="{% if session.question_num in user.answers or session.questions[session.question_num].answerer == user %}background-color: {{ user.colour[1] }};{% else %}background-color: white; border: 2px solid {{ user.colour[1] }};{% endif %} width: 32px; height: 32px; padding: 0 0;">{{ user.colour[0] }}</button></div>
+	{% set ucol0 = user.colour|index:0 %}
+	{% set ucol1 = user.colour|index:1 %}
+	<div><button class="ui button" style="{% if session.question_num in user.answers or session.questions[session.question_num].answerer == user %}background-color: {{ ucol1 }};{% else %}background-color: white; border: 2px solid {{ ucol1 }};{% endif %} width: 32px; height: 32px; padding: 0 0;">{{ ucol0 }}</button></div>
 	<div class="ui divider"></div>
 {% endif %}
 
-{% for _, other_user in data.users.items() %}
+{% for other_user in data.users|dictvalues %}
 	{% if other_user != user and other_user.colour and other_user.session == session %}
-		<div><button class="ui button" style="{% if session.question_num in other_user.answers or session.questions[session.question_num].answerer == other_user %}background-color: {{ other_user.colour[1] }};{% else %}background-color: white; border: 2px solid {{ other_user.colour[1] }};{% endif %} width: 32px; height: 32px; padding: 0 0;">{{ other_user.colour[0] }}</button></div>
+		{% set ocol0 = other_user.colour|index:0 %}
+		{% set ocol1 = other_user.colour|index:1 %}
+		<div><button class="ui button" style="{% if session.question_num in other_user.answers or session.questions[session.question_num].answerer == other_user %}background-color: {{ ocol1 }};{% else %}background-color: white; border: 2px solid {{ ocol1 }};{% endif %} width: 32px; height: 32px; padding: 0 0;">{{ ocol0 }}</button></div>
 	{% endif %}
 {% endfor %}
 

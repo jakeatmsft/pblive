@@ -15,12 +15,26 @@
             socket.send(JSON.stringify({action}));
         }
 
-        socket.onopen = () => send('join');
+        socket.onopen = () => send('join_host');
 
         socket.onmessage = (event) => {
             const payload = JSON.parse(event.data);
             if (payload.update_html) {
-                document.getElementById('session_main').innerHTML = payload.update_html;
+                const main = document.getElementById('session_main');
+                main.innerHTML = payload.update_html;
+
+                // execute inline scripts in injected fragment
+                main.querySelectorAll('script').forEach(el => {
+                    try { window.eval(el.textContent); } catch(e) { console.error(e); }
+                });
+
+                // QR code regeneration if present
+                const qrEl = document.getElementById('qrcode');
+                if (qrEl && window.QRCode) {
+                    const targetUrl = `${window.location.protocol}//${window.location.host}/session/{{ session.name }}`;
+                    qrEl.innerHTML = "";
+                    new QRCode(qrEl, {text: targetUrl, width:256, height:256});
+                }
             }
             if (payload.update_left) {
                 document.getElementById('pblive-left').innerHTML = payload.update_left;

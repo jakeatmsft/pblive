@@ -1,9 +1,0 @@
-<h1 class="ui dividing header">Pick a colour</h1>
-
-<div id="colour_picker_container">
-	<div style="line-height: 38px;">
-		{% for colour in session.colours %}
-			<button class="ui button" style="background-color: {{ colour[1] }}; width: 32px; height: 32px; padding: 0 0;" onclick="socket.emit('register', {{ colour[0] }}, '{{ colour[1] }}');">{{ colour[0] }}</button>
-		{% endfor %}
-	</div>
-</div>

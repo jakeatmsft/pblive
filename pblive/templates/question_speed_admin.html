@@ -1,13 +1,19 @@
 {% extends 'question_admin.html' %}
+{% load set_tags %}
+{% load quiz_extras %}
 
 {% block base %}
+	{% set q = session.questions|lookup:question_num %}
 	<ul class="ui list">
-		{% for answer in session.questions[question_num].answers %}
+		{% for answer in q.answers %}
 			<li>{{ answer }}</li>
 		{% endfor %}
 	</ul>
-	
-	{% if data.responses_for_question(session, question_num) > 0 %}
+	{% responses_for data session question_num as resp_count %}
+
+	{% if revealed %}
+		{# No hurry button once revealed #}
+	{% elif resp_count|default:0 > 0 %}
 		<div style="margin-bottom: 0.5em;"><button class="ui negative basic button">Hurry!</button></div>
 	{% endif %}
 {% endblock base %}

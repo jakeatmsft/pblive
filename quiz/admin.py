@@ -28,3 +28,9 @@ class QuestionAdmin(admin.ModelAdmin):
     list_display = ("session", "order", "type", "prompt")
     list_filter = ("type", "session")
     search_fields = ("prompt",)
+
+
+@admin.register(models.SessionAnswer)
+class SessionAnswerAdmin(admin.ModelAdmin):
+    list_display = ("session", "question", "user_colour_id", "team_name", "answer", "created")
+    list_filter = ("session", "question")

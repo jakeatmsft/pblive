@@ -1,0 +1,33 @@
+{% extends 'semantic_base.html' %}
+
+{% block main %}
+<h1 class="ui dividing header">Join the session</h1>
+
+<div class="ui form" id="team-register-form">
+  <div class="field">
+    <label>Team name</label>
+    <input type="text" id="team-name-input" placeholder="Your team name">
+  </div>
+  <div class="field">
+    <label>4-digit team code</label>
+    <input type="text" id="team-code-input" maxlength="4" placeholder="1234">
+  </div>
+  <button class="ui primary button" id="team-register-btn">Join</button>
+  <script>
+// simple validation + submission
+(function(){
+    const btn = document.getElementById('team-register-btn');
+    btn.addEventListener('click', function(){
+        const name = document.getElementById('team-name-input').value.trim();
+        const code = document.getElementById('team-code-input').value.trim();
+        if(!name){ alert('Team name required'); return; }
+        if(!/^\d{4}$/.test(code)){ alert('Code must be 4 digits'); return; }
+        // colour is dummy (0) as colours are removed
+        socket.emit('register', 0, '#000000', name, code);
+    });
+})();
+</script>
+</div>
+
+
+{% endblock %}

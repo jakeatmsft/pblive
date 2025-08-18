@@ -1,18 +1,20 @@
 {% extends 'question_admin.html' %}
 {% load set_tags %}
 {% load quiz_extras %}
+{% load quiz_extras %}
 
 {% set question = session.questions|lookup:question_num %}
 
 {% block base %}
-	{% if question.revealed %}
+	{% if revealed %}
 		<ul class="ui list">
 			{% for answer in question.answers %}
 				<li style="line-height: 32px;">
 					{{ answer }}:
-					{% for _, user in data.users.items() %}
-						{% if user.session == session and (user.answers|lookup:question_num)|default_if_none:'' and answer in (user.answers|lookup:question_num) %}
-							<button class="ui button" style="background-color: {{ user.colour[1] }}; width: 32px; height: 32px; padding: 0 0;">{{ user.colour[0] }}</button>
+					{% for user in data.users|dictvalues %}
+						{% set ans = user.answers|lookup:question_num %}
+						{% if user.session == session and ans and answer in ans %}
+							<button class="ui button" style="background-color: {{ user.colour|index:1 }}; width: 32px; height: 32px; padding: 0 0;">{{ user.colour|index:0 }}</button>
 						{% endif %}
 					{% endfor %}
 				</li>

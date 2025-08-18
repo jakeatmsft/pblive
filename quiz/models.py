@@ -77,3 +77,43 @@ class Question(models.Model):
 
     def __str__(self) -> str:  # noqa: D401
         return f"{self.session.name} #{self.order} ({self.type})"
+
+
+# ---------------------------------------------------------------------------
+# Runtime answers captured during a live session
+# ---------------------------------------------------------------------------
+
+
+class SessionAnswer(models.Model):
+    """Persisted answer submitted by a user during a session.
+
+    Users in PBLive are anonymous and identified only by their chosen colour
+    (``colour_id`` in the legacy implementation).  We therefore store the
+    colour *number* alongside the answer so that results can later be
+    attributed back to the participant in reports while still remaining
+    anonymous.
+    """
+
+    session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="answers")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="session_answers")
+
+    # Anonymous user identifier coming from ``colour[0]`` in the legacy data
+    user_colour_id = models.PositiveIntegerField()
+
+    team_name = models.CharField(max_length=100)
+
+    # Keep raw answer payload so it works for MCQ (list/str, etc.)
+    answer = JSONField(default=list, blank=True)
+
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = (
+            "session",
+            "question",
+            "user_colour_id",
+        )
+        ordering = ["created"]
+
+    def __str__(self) -> str:  # noqa: D401
+        return f"{self.session.name} Q{self.question.order} by colour {self.user_colour_id}"

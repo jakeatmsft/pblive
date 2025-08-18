@@ -1,11 +1,15 @@
 {% extends 'question.html' %}
-
+{% load set_tags %}
+{% load quiz_extras %}
 {% block base %}
+{% question_at session question_num as q %}
+{% set current = user.answers|default:{}|lookup:question_num %}
+{% responses_for data session question_num as resp_count %}
 	<div>
-		{% for answer in session.questions[question_num].answers %}
-			<button class="ui button{% if answer == (user.answers|lookup:question_num) %} primary{% endif %}" onclick="socket.emit('answer', {{ question_num }}, '{{ answer }}');">{{ answer }}</button>
+		{% for answer in q.answers %}
+			<button class="ui button{% if answer == current %} primary{% endif %}" onclick="socket.emit('answer', {{ question_num }}, '{{ answer }}');">{{ answer }}</button>
 		{% endfor %}
-		{% if data.responses_for_question(session, question_num) > 0 %}
+		{% if resp_count|default:0 > 0 %}
 			<button class="ui negative basic button">Hurry!</button>
 		{% endif %}
 	</div>

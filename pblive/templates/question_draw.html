@@ -16,7 +16,7 @@
 		var context = document.getElementById('draw_canvas').getContext("2d");
 		
 {% load quiz_extras %}
-{% if user.answers and (user.answers|lookup:question_num) %}
+{% if user.answers and user.answers|lookup:question_num %}
             var drawnImage = new Image();
             drawnImage.src = '{{ user.answers|lookup:question_num }}';
 {% else %}
@@ -110,7 +110,7 @@
 				
 				context.globalAlpha = 1;
 				
-				context.strokeStyle = "{{ user.colour[1] }}";
+				context.strokeStyle = "{{ user.colour|index:1 }}";
 				context.lineJoin = "round";
 				context.lineWidth = 5;
 				

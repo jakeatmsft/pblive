@@ -1,7 +1,7 @@
 
 {% load set_tags %}
 {% load quiz_extras %}
-{% set question = session.questions|lookup:question_num %}
+{% question_at session question_num as question %}
 
 {% block prompt %}
 	{% if question.prompt %}
@@ -15,19 +15,19 @@
 
 {% block base %}
 {% endblock base %}
-
+</br>
 <p>
 	{% block footmatter %}
-		Total responses: {{ data.responses_for_question(session, question_num) }}
-		{% if question.revealed %}
+		Total responses: {% responses_for data session question_num %}
+		{% if revealed %}
 		{% else %}
 			<button class="ui primary button" onclick="socket.emit('reveal_answers', {{ question_num }});">Reveal responses</button>
 		{% endif %}
 	{% endblock %}
 	{% if question_num > 0 %}
-		<button class="ui button" onclick="socket.emit('goto_question', {{ question_num - 1 }});">Previous question</button>
+		<button class="ui button" onclick="socket.emit('goto_question', {{ question_num|add:'-1' }});">Previous question</button>
 	{% endif %}
-	{% if question_num < session.questions|length - 1 %}
-		<button class="ui button" onclick="socket.emit('goto_question', {{ question_num + 1 }});">Next question</button>
+	{% if question_num|add:'1' < session.questions|length %}
+		<button class="ui button" onclick="socket.emit('goto_question', {{ question_num|add:'1' }});">Next question</button>
 	{% endif %}
 </p>

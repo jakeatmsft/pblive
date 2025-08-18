@@ -40,6 +40,60 @@ def attr(value, arg):  # noqa: ANN001
 
 
 # ---------------------------------------------------------------------------
+# Higher-level helpers used by legacy templates
+# ---------------------------------------------------------------------------
+
+
+# Accepts ``{% responses_for data session qnum as var %}`` or inline ``{% responses_for data session qnum %}``.
+@register.simple_tag(name="responses_for")
+def responses_for(data, session, question_num):  # noqa: ANN001
+    try:
+        return data.responses_for_question(session, question_num)
+    except Exception:  # noqa: BLE001
+        return 0
+
+# ---------------------------------------------------------------------------
+# Answer aggregation helpers
+# ---------------------------------------------------------------------------
+
+
+@register.simple_tag(name="unique_answers")
+def unique_answers(data, session, question_num):  # noqa: ANN001
+    """Return list of (answer, users) tuples safe for template looping."""
+
+    try:
+        d = data.unique_answers_for_question(session, question_num)
+        return list(d.items())
+    except Exception:  # noqa: BLE001
+        return []
+
+
+@register.filter(name="dictvalues")
+def dictvalues(mapping):  # noqa: ANN001
+    """Return ``mapping.values()`` as a list for safe template iteration."""
+
+    try:
+        return list(mapping.values())
+    except Exception:  # noqa: BLE001
+        return []
+
+
+# ---------------------------------------------------------------------------
+# Session helpers
+# ---------------------------------------------------------------------------
+
+
+@register.simple_tag(name="question_at")
+def question_at(session, index):  # noqa: ANN001
+    """Return *session.questions[index]* safely."""
+
+    try:
+        return session.questions.all()[index]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# ---------------------------------------------------------------------------
 # String utilities
 # ---------------------------------------------------------------------------
 

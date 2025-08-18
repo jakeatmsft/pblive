@@ -4,8 +4,8 @@
 	<h1 class="ui dividing header">Select a session to administrate</h1>
 	
 	<div class="ui vertical buttons">
-		{% for _, session in data.sessions.items() %}
-			<a class="ui button" href="{{ url_for('admin_session', session_name=session.name) }}">{{ session.title }}</a>
+		{% for session in sessions %}
+			<a class="ui button" href="{% url 'host_session_view' session.name %}">{{ session.title }}</a>
 		{% endfor %}
 	</div>
 {% endblock %}

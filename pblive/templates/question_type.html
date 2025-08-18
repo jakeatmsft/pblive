@@ -12,7 +12,13 @@
 			<input type="text" id="answer" name="answer" value="{{ user.answers|index:question_num }}">
 		</div>
 	{% endset %}
-	<div>{{ question.answer_form|placeholder:answerinput|safe }}</div>
+	<div>
+		{% if '$1' in question.answer_form %}
+			{{ question.answer_form|placeholder:answerinput|safe }}
+		{% else %}
+			{{ answerinput|safe }} {{ question.answer_form|safe }}
+		{% endif %}
+	</div>
 	{% if question.answer_type %}
 		<div class="ui hidden error message">
 			<div class="header">

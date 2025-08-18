@@ -2,6 +2,7 @@
 {% extends 'question_admin.html' %}
 {% load set_tags %}
 {% load quiz_extras %}
+{% load quiz_extras %}
 
 {% set question = session.questions|lookup:question_num %}
 
@@ -12,12 +13,12 @@
 {% endblock %}
 
 {% block base %}
-	{% if question.revealed %}
+{% if revealed %}
 		<div>
 			<button class="ui button" style="height: 32px; padding-top: 0; padding-bottom: 0;" onclick="userToShow = null; redraw();">All</button>
-			{% for _, user in data.users.items() %}
+			{% for user in data.users|dictvalues %}
 				{% if user.session == session and question_num in user.answers %}
-					<button class="ui button" style="background-color: {{ user.colour[1] }}; width: 32px; height: 32px; padding: 0 0;" onclick="userToShow = '{{ user.sid }}'; redraw();">{{ user.colour[0] }}</button>
+					<button class="ui button" style="background-color: {{ user.colour|index:1 }}; width: 32px; height: 32px; padding: 0 0;" onclick="userToShow = '{{ user.sid }}'; redraw();">{{ user.colour|index:0 }}</button>
 				{% endif %}
 			{% endfor %}
 		</div>
