@@ -1,33 +1,17 @@
-{#
-    PBLive
-    Copyright © 2017  RunasSudo (Yingtong Li)
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Affero General Public License for more details.
-
-    You should have received a copy of the GNU Affero General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#}
-
 {% extends 'question.html' %}
+{% load quiz_extras %}
 
 {% block base %}
-	{% if session.questions[question_num].maximum == 1 %}
+	{% if question.maximum == 1 %}
 		<div>
-			{% for answer in session.questions[question_num].answers %}
-				<button class="ui button{% if answer in user.answers[question_num] %} primary{% endif %}" onclick="socket.emit('answer', {{ question_num }}, ['{{ answer }}']);">{{ answer }}</button>
+			{% for answer in question.answers %}
+				<button class="ui button{% if user.answers and answer in user.answers|index:question_num %} primary{% endif %}"
+				        onclick="socket.emit('answer', {{ question_num }}, ['{{ answer }}']);">{{ answer }}</button>
 			{% endfor %}
 		</div>
 	{% else %}
 		<div class="ui form">
-			{% for answer in session.questions[question_num].answers %}
+			{% for answer in question.answers %}
 				<div class="inline field">
 					<div class="ui checkbox">
 						<input type="checkbox" class="mcq_checkbox" data-answer="{{ answer }}" onchange="socket.emit('answer', {{ question_num }}, $('.mcq_checkbox:checked').map(function(i,e){return e.dataset.answer;}).get());">

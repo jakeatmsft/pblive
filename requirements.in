@@ -2,5 +2,13 @@
 
 eventlet
 flask
-flask-socketio
+# Use the 5.x release line of Flask-SocketIO, which is compatible with
+# the Socket.IO 4 / Engine.IO 4 protocol versions used by the 4.x
+# JavaScript client bundled with this project.
+flask-socketio>=5.3,<6.0
 pyyaml
+# Django stack for migration scaffolding
+django>=4.2,<4.3
+channels>=4.0,<4.1
+# channels-redis optional for production; included for completeness
+channels-redis>=4.0,<4.2

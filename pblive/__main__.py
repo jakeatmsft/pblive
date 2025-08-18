@@ -16,6 +16,8 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import eventlet
+# Monkey-patch must be applied before importing blocking modules
+eventlet.monkey_patch()
 import flask
 import flask_socketio
 import os
@@ -23,24 +25,23 @@ import os.path
 import random
 import socket
 import yaml
+from dotenv import load_dotenv
+load_dotenv()
 
 from pblive import data
-
-
-eventlet.monkey_patch()
 
 app = flask.Flask(__name__)
 app.jinja_env.globals['data'] = data
 
 socketio = flask_socketio.SocketIO(app)
 
-# Get server IP address
+# Get server IP address (UDP connect doesn't send packets)
 tmp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-tmp_socket.connect(('118.138.0.0', 0))  # Connecting to a UDP socket sends no packets
+tmp_socket.connect(('118.138.0.0', 0))
 data.server_ip = tmp_socket.getsockname()[0]
 tmp_socket.close()
-
-data.server_ip = os.environ['QUIZ_SERVER_URL']
+# Optionally override via environment variable
+data.server_ip = os.environ.get('QUIZ_SERVER_URL', data.server_ip)
 
 # Load session data
 for f in os.listdir('data'):
