@@ -4,7 +4,7 @@
 	<h1 class="ui dividing header">Select a session to join</h1>
 	
 	<div class="ui vertical buttons">
-		{% for _, session in data.sessions.items() %}
+		{% for _, session in data.sessions|dict_items %}
 			<a class="ui button" href="{{ url_for('session', session_name=session.name) }}">{{ session.title }}</a>
 		{% endfor %}
 	</div>

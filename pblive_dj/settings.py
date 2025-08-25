@@ -19,6 +19,11 @@ SECRET_KEY = 'django-insecure-pblive-scaffolding'# noqa: S105
 DEBUG = True
 ALLOWED_HOSTS: list[str] = []
 
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+
 
 # Application definition
 

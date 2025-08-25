@@ -47,7 +47,11 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
         action = content.get("action")
 
         if action == "join":
-            # Send initial content (placeholder)
+            # Mark this connection as admin if specified by the client
+            role = content.get("role")
+            self.scope["is_admin"] = role == "admin"
+
+            # Send initial content
             await self.send_current_state()
         elif action == "next":
             await self.advance_question(1)
@@ -115,15 +119,28 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
         from django.template.loader import render_to_string
         from asgiref.sync import sync_to_async
 
-        template_map = {
-            models.Question.Type.LANDING: "session_landing.html",
-            models.Question.Type.MCQ: "question_mcq.html",
-            models.Question.Type.DRAW: "question_draw.html",
-            models.Question.Type.RANDOM: "question_random.html",
-            models.Question.Type.TYPE: "question_type.html",
-            models.Question.Type.SPEED: "question_speed.html",
-            models.Question.Type.SPEED_REVIEW: "question_speed_review.html",
-        }
+        # Choose templates based on admin/non-admin
+        is_admin = bool(self.scope.get("is_admin"))
+        if is_admin:
+            template_map = {
+                models.Question.Type.LANDING: "session_landing_admin.html",
+                models.Question.Type.MCQ: "question_mcq_admin.html",
+                models.Question.Type.DRAW: "question_draw_admin.html",
+                models.Question.Type.RANDOM: "question_random_admin.html",
+                models.Question.Type.TYPE: "question_type_admin.html",
+                models.Question.Type.SPEED: "question_speed_admin.html",
+                models.Question.Type.SPEED_REVIEW: "question_speed_review_admin.html",
+            }
+        else:
+            template_map = {
+                models.Question.Type.LANDING: "session_landing.html",
+                models.Question.Type.MCQ: "question_mcq.html",
+                models.Question.Type.DRAW: "question_draw.html",
+                models.Question.Type.RANDOM: "question_random.html",
+                models.Question.Type.TYPE: "question_type.html",
+                models.Question.Type.SPEED: "question_speed.html",
+                models.Question.Type.SPEED_REVIEW: "question_speed_review.html",
+            }
 
         from asgiref.sync import sync_to_async
 
@@ -133,6 +150,18 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({"update_html": "<p>Session not found.</p>"})
             return
 
+        # At question 0 show the landing (admin/public variant)
+        if session.question_num == 0:
+            html = await sync_to_async(render_to_string)(
+                "session_landing_admin.html" if is_admin else "session_landing.html",
+                {
+                    "session": session,
+                    "question_num": session.question_num,
+                },
+            )
+            await self.send_json({"update_html": html})
+            return
+
 # Fetch question in thread-safe way
         q_list = await sync_to_async(lambda s=session: list(s.questions.order_by("order")), thread_sensitive=True)()
         if not q_list:
@@ -140,7 +169,11 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
             return
 
         q = q_list[session.question_num]
-        template_name = template_map.get(q.type, "question.html")
+        
+        template_name = template_map.get(q.type)
+        if not template_name:
+            
+            template_name = "question_admin.html" if is_admin else "question.html"
 
         html = await sync_to_async(render_to_string)(
             template_name,
@@ -153,6 +186,22 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
         )
 
         await self.send_json({"update_html": html})
+
+        # Also send structured question data so SPA can render natively
+        question_payload = {
+            "question_num": session.question_num,
+            "revealed": self.is_revealed(session.question_num),
+            "question": {
+                "type": q.type,
+                "prompt": q.prompt,
+                "image": q.image,
+                "answers": q.answers,
+                "maximum": q.maximum,
+                "answer_form": q.answer_form if hasattr(q, "answer_form") else None,
+            },
+        }
+
+        await self.send_json({"question": question_payload})
 
     # ------------------------------------------------------------------
     async def advance_question(self, delta: int):  # noqa: D401, ANN001
@@ -187,3 +236,10 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
     # Handler for messages sent to group
     async def chat_message(self, event):  # noqa: D401, ANN001
         await self.send_json({"message": event["message"]})
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    def is_revealed(self, qnum: int) -> bool:  # noqa: D401, ANN001
+        # Placeholder: questions are always considered revealed in this stub.
+        return True

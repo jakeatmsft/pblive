@@ -28,7 +28,11 @@
             // Basic websocket helper (future: move to separate file)
             function pbliveConnect(sessionSlug) {
                 const wsScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
-                const wsUrl = `${wsScheme}://${window.location.host}/ws/session/${sessionSlug}/`;
+                let host = window.location.host;
+                if (host.endsWith(':5173')) {
+                    host = host.replace(':5173', ':8000');
+                }
+                const wsUrl = `${wsScheme}://${host}/ws/session/${sessionSlug}/`;
                 const socket = new WebSocket(wsUrl);
 
                 socket.onmessage = (event) => {

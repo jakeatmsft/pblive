@@ -1,5 +1,5 @@
 {% extends 'question.html' %}
-
+{% load static %}
 {% block prompt %}
 {% endblock %}
 
@@ -16,15 +16,17 @@
 		var context = document.getElementById('draw_canvas').getContext("2d");
 		
 {% load quiz_extras %}
-{% if user.answers and (user.answers|lookup:question_num) %}
             var drawnImage = new Image();
-            drawnImage.src = '{{ user.answers|lookup:question_num }}';
-{% else %}
-			var drawnImage = new Image();
-		{% endif %}
+{% with ua=user.answers|default:'' %}
+{% with img=ua|lookup:question_num %}
+{% if img %}
+            drawnImage.src = '{{ img }}';
+{% endif %}
+{% endwith %}
+{% endwith %}
 		
 		var image = new Image();
-		image.src = '/image/{{ question.image }}';
+		image.src = '{% static 'img/'|add:question.image %}';
 		image.onload = function() {
 			// phew!
 			
@@ -110,7 +112,7 @@
 				
 				context.globalAlpha = 1;
 				
-				context.strokeStyle = "{{ user.colour[1] }}";
+				context.strokeStyle = "{{ user.colour|index:1 }}";
 				context.lineJoin = "round";
 				context.lineWidth = 5;
 				

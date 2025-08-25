@@ -1,11 +1,22 @@
 """Minimal placeholder views for the quiz app."""
 
 from django.http import HttpResponse
+from django.shortcuts import render
+from django.views.generic import TemplateView
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie, csrf_exempt
 
 
+@csrf_exempt
+@ensure_csrf_cookie
 def index(request):  # noqa: D401, ANN001
-    """Basic health-check view to confirm Django setup works."""
-    return HttpResponse('PBLive (Django scaffolding) is up.')
+    """Serve the SPA entrypoint and ensure CSRF cookie is set."""
+    return render(request, "spa.html")
+
+
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class SPAView(TemplateView):
+    template_name = "spa.html"
 
 
 from django.shortcuts import get_object_or_404, render
@@ -17,9 +28,15 @@ def session_view(request, name):  # noqa: D401, ANN001
     """Render a session page (static, no live updates yet)."""
 
     session = get_object_or_404(models.Session, pk=name)
-    # Determine current question
-    q_index = session.question_num if session.question_num < session.questions.count() else 0
-    question = session.questions.order_by('order')[q_index] if session.questions.exists() else None
+    # Determine current question, clamping the index to valid range [0, count-1]
+    questions_qs = session.questions.order_by('order')
+    if questions_qs.exists():
+        count = questions_qs.count()
+        # Guard against negative indices selecting from the end of the queryset
+        q_index = max(0, min(session.question_num, count - 1))
+        question = questions_qs[q_index]
+    else:
+        question = None
 
     return render(
         request,
@@ -43,3 +60,61 @@ def admin_session_view(request, name):  # noqa: D401, ANN001
             'session': session,
         },
     )
+
+
+def admin_session_overview(request, name):  # noqa: D401, ANN001
+    """Render an overview page showing all questions side-by-side for the host."""
+
+    session = get_object_or_404(models.Session, pk=name)
+    questions = list(session.questions.order_by('order'))
+
+    return render(
+        request,
+        'admin_session_overview.html',
+        {
+            'session': session,
+            'questions': questions,
+        },
+    )
+
+
+def admin_index(request):  # noqa: D401, ANN001
+    """List all sessions for the host/admin to select."""
+
+    sessions = models.Session.objects.all().order_by('name')
+    return render(
+        request,
+        'admin.html',
+        {
+            'sessions': sessions,
+        },
+    )
+
+
+
+def image_serve(request, path):  # noqa: D401, ANN001
+    """Serve legacy image paths referenced by templates under pblive/static.
+
+    This keeps old templates working without a dedicated media server.
+    """
+    import os
+    import mimetypes
+
+    from django.conf import settings
+    from django.contrib.staticfiles import finders
+    from django.http import FileResponse, Http404
+
+    # Prefer staticfiles under static/img first (built assets)
+    static_img_path = finders.find(f"img/{path}")
+    if static_img_path and os.path.exists(static_img_path):
+        content_type, _ = mimetypes.guess_type(static_img_path)
+        return FileResponse(open(static_img_path, 'rb'), content_type=content_type)
+
+    # Fall back to data/img (legacy behaviour)
+    data_img_path = os.path.join(settings.BASE_DIR, 'data', 'img', path)
+    if os.path.exists(data_img_path):
+        content_type, _ = mimetypes.guess_type(data_img_path)
+        return FileResponse(open(data_img_path, 'rb'), content_type=content_type)
+
+    # Not found in either location
+    raise Http404(f"Image not found: {path}. Expected under data/img or static/img.")

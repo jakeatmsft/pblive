@@ -3,9 +3,22 @@
 {% block main %}
 	<h1 class="ui dividing header">Select a session to administrate</h1>
 	
-	<div class="ui vertical buttons">
-		{% for _, session in data.sessions.items() %}
-			<a class="ui button" href="{{ url_for('admin_session', session_name=session.name) }}">{{ session.title }}</a>
-		{% endfor %}
+	<div class="ui cards">
+		{% for session in sessions %}
+			<div class="ui card">
+				<div class="content">
+					<div class="header">{{ session.title }}</div>
+					<div class="meta">{{ session.name }}</div>
+				</div>
+				<div class="extra content">
+					<div class="ui two buttons">
+						<a class="ui primary button" href="{% url 'host_session_view' name=session.name %}">Live control</a>
+						<a class="ui button" href="{% url 'host_session_overview' name=session.name %}">Overview</a>
+					</div>
+				</div>
+			</div>
+        {% empty %}
+            <p>No sessions available.</p>
+        {% endfor %}
 	</div>
 {% endblock %}

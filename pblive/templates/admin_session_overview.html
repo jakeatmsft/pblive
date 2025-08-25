@@ -1,0 +1,62 @@
+{% extends 'semantic_base.html' %}
+{% load static %}
+{% load quiz_extras %}
+
+{% block main %}
+    <h1 class="ui dividing header">{{ session.title }} – Overview</h1>
+
+    <div class="ui segment">
+        <table class="ui celled table">
+            <thead>
+                <tr>
+                    {% for q in questions %}
+                        <th>Q{{ forloop.counter0 }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    {% for q in questions %}
+                        <td style="vertical-align: top;">
+                            {% if forloop.counter0 == 0 %}
+                                {% include 'session_landing_admin.html' with session=session question_num=0 only %}
+                            {% else %}
+                                {% if q.type == 'mcq' %}
+                                    {% include 'question_mcq_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
+                                {% elif q.type == 'draw' %}
+                                    {% include 'question_draw_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
+                                {% elif q.type == 'random' %}
+                                    {% include 'question_random_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
+                                {% elif q.type == 'type' %}
+                                    {% include 'question_type_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
+                                {% else %}
+                                    {% include 'question_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="ui buttons">
+        <a class="ui button" href="{% url 'host_session_overview' name=session.name %}">Refresh</a>
+        <div class="or"></div>
+        <a class="ui primary button" href="{% url 'host_session_view' name=session.name %}">Back to live control</a>
+    </div>
+{% endblock %}
+
+{% block script %}
+    <script>
+        // Keep sidebar in sync with connected users/colours
+        const socket = pbliveConnect('{{ session.name }}');
+        socket.onopen = () => socket.send(JSON.stringify({action: 'join', role: 'admin'}));
+        socket.onmessage = (event) => {
+            const payload = JSON.parse(event.data);
+            if (payload.update_left) {
+                document.getElementById('pblive-left').innerHTML = payload.update_left;
+            }
+        };
+    </script>
+{% endblock %}

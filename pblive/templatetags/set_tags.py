@@ -35,16 +35,14 @@ register = template.Library()
 
 
 class _SetVarNode(Node):
-    """Implements ``{% set var = value %}``."""
+    """Implements ``{% set var = value %}`` and supports filters on RHS."""
 
-    def __init__(self, var_name: str, var_value: str):
+    def __init__(self, var_name: str, filter_expr):
         self.var_name = var_name
-        # The value can be any valid template expression – let Django resolve it
-        self.var_value = template.Variable(var_value)
+        self.filter_expr = filter_expr
 
-    def render(self, context: template.Context) -> str:  # noqa: D401 – imperative mood is fine here
-        context[self.var_name] = self.var_value.resolve(context)
-        # ``set`` should not output anything
+    def render(self, context: template.Context) -> str:  # noqa: D401
+        context[self.var_name] = self.filter_expr.resolve(context)
         return ""
 
 
@@ -90,10 +88,11 @@ def do_set(parser: Parser, token: Token) -> Node:  # noqa: D401
         # Inline assignment form
         if len(rest) < 2:
             raise template.TemplateSyntaxError("'set' tag with '=' requires a value expression")
-        # Combine the remaining bits back into a single expression string so
-        # Django can evaluate it correctly (supports spaces, filters, etc.).
+        # Combine the remaining bits back into a single expression string and
+        # compile it as a FilterExpression so filters are supported.
         value_expr = " ".join(rest[1:])
-        return _SetVarNode(var_name, value_expr)
+        filter_expr = parser.compile_filter(value_expr)
+        return _SetVarNode(var_name, filter_expr)
 
     elif not rest:
         # Block capture form – parse until 'endset'
