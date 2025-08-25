@@ -11,7 +11,7 @@
 				<li style="line-height: 32px;">
 					{{ answer }}:
 				{% for _, user in data.users|dict_items %}
-					{% with ua=user.answers|ensure_dict %}
+					{% with ua=user.answers %}
 					{% with ans=ua|lookup:question_num %}
 					{% if user.session == session and ans %}
 						{% if answer in ans %}

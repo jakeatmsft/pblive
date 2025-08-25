@@ -98,3 +98,18 @@ def ensure_dict(value: Any) -> dict:
         return value if isinstance(value, dict) else {}
     except Exception:
         return {}
+
+
+@register.filter(name="sub1")
+def sub1(value: Any, arg: Any) -> str:
+    """Simple string replace helper for '$1' in templates.
+
+    Replaces the literal '$1' in 'value' with the string form of 'arg'.
+    If value is not a string, returns it unchanged.
+    """
+    try:
+        if isinstance(value, str):
+            return value.replace("$1", str(arg))
+        return value
+    except Exception:
+        return ""

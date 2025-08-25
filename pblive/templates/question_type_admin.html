@@ -1,11 +1,13 @@
 {% extends 'question_admin.html' %}
+{% load quiz_extras %}
 
 {% block base %}
-	{% if session.questions[question_num].revealed %}
+	{% with q=session.questions|index:question_num %}
+	{% if q.revealed %}
 		<ul class="ui list">
-			{% for answer, users in session|unique_answers_for_question:question_num.items() %}
+			{% for answer, users in session|unique_answers_for_question:question_num|dict_items %}
 				<li style="line-height: 32px;">
-					{{ session.questions[question_num].answer_form.replace('$1', answer) }}:
+					{{ q.answer_form|sub1:answer }}:
 					{% for user in users %}
 						<button class="ui button" style="background-color: {{ user.colour|index:1 }}; width: 32px; height: 32px; padding: 0 0;">{{ user.colour|index:0 }}</button>
 					{% endfor %}
@@ -13,4 +15,5 @@
 			{% endfor %}
 		</ul>
 	{% endif %}
+	{% endwith %}
 {% endblock base %}

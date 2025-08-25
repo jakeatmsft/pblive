@@ -28,10 +28,12 @@
 	{% if question_num > 0 %}
 		<button class="ui button" onclick="socket.emit('goto_question', {{ question_num|add:'-1' }});">Previous question</button>
 	{% endif %}
-	{% with lastidx=session.questions|length|add:'-1' %}
+	{% with qlen=session.questions|length %}
+	{% with lastidx=qlen|add:'-1' %}
 		{% if question_num < lastidx %}
 		<button class="ui button" onclick="socket.emit('goto_question', {{ question_num|add:'1' }});">Next question</button>
 		{% endif %}
+	{% endwith %}
 	{% endwith %}
 </p>
 {% endif %}
