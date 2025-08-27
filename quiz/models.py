@@ -98,6 +98,9 @@ class SessionAnswer(models.Model):
     # Keep raw answer payload so it works for MCQ (list/str, etc.)
     answer = JSONField(default=list, blank=True)
 
+    # Score awarded for this answer (can be adjusted later). Default 0.
+    score = models.IntegerField(default=0)
+
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
