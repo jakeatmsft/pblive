@@ -119,12 +119,8 @@ export default function SessionPage() {
   const teamName = savedTeam?.team || '';
 
   return (
-    <div style={{ display: 'flex' }}>
-      <div
-        style={{ width: '200px', padding: '1rem', borderRight: '1px solid #ccc' }}
-        dangerouslySetInnerHTML={{ __html: sidebarHtml || '&nbsp;' }}
-      />
-      <div style={{ flex: 1, padding: '1rem' }}>
+    <div style={{ padding: '1rem' }}>
+
         {teamName && (
           <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <strong>Joined as:</strong> <span>{teamName}</span>
@@ -144,7 +140,6 @@ export default function SessionPage() {
         ) : (
           <div dangerouslySetInnerHTML={{ __html: contentHtml || '' }} />
         )}
-      </div>
     </div>
   );
 }
