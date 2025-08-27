@@ -72,6 +72,7 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
     team_answers = defaultdict(lambda: defaultdict(list))
     team_submissions = defaultdict(lambda: defaultdict(list))
     team_totals = defaultdict(int)
+    latest_scores = defaultdict(dict)
 
     answers_qs = (
         models.SessionAnswer.objects
@@ -95,10 +96,13 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
             'created': sa.created,
         })
         try:
-            team_totals[sa.team_name] += int(getattr(sa, 'score', 0) or 0)
+            latest_scores[sa.team_name][sa.question_id] = int(getattr(sa, 'score', 0) or 0)
         except Exception:
-            team_totals[sa.team_name] += 0
+            latest_scores[sa.team_name][sa.question_id] = 0
 
+    # Sum only the latest submission score per team per question
+    for team, qmap in latest_scores.items():
+        team_totals[team] = sum(int(v or 0) for v in qmap.values())
 
     return render(
         request,
