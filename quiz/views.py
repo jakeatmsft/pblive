@@ -94,6 +94,7 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
         team_submissions[sa.team_name][sa.question_id].append({
             'values': values,
             'created': sa.created,
+            'score': int(getattr(sa, 'score', 0) or 0),
         })
         try:
             latest_scores[sa.team_name][sa.question_id] = int(getattr(sa, 'score', 0) or 0)
@@ -112,6 +113,7 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
             'questions': questions,
             'team_answers': team_answers,
             'team_submissions': team_submissions,
+            'latest_scores': latest_scores,
             'team_totals': team_totals,
         },
     )

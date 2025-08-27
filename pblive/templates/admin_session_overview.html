@@ -74,6 +74,11 @@
                                         {% else %}
                                             {{ ans|join:', '}}
                                         {% endif %}
+                                        {% with s=latest_scores|lookup:team|lookup:q.id %}
+                                            {% if s or s == 0 %}
+                                                <div style="color:#666; font-size: 0.9em; margin-top: 2px;">score: <strong>{{ s }}</strong></div>
+                                            {% endif %}
+                                        {% endwith %}
                                     {% else %}
                                         <span style="color:#888">—</span>
                                     {% endif %}
