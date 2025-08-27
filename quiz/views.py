@@ -94,18 +94,11 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
             'values': values,
             'created': sa.created,
         })
+        try:
+            team_totals[sa.team_name] += int(getattr(sa, 'score', 0) or 0)
+        except Exception:
+            team_totals[sa.team_name] += 0
 
-    for team, qmap in team_answers.items():
-        total = 0
-        for q in questions:
-            if q.type == models.Question.Type.LANDING:
-                continue
-            if q.id in qmap and qmap[q.id]:
-                try:
-                    total += int(getattr(q, 'score', 1) or 0)
-                except Exception:
-                    total += 1
-        team_totals[team] = total
 
     return render(
         request,
