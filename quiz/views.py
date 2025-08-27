@@ -70,9 +70,15 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
 
     from collections import defaultdict
     team_answers = defaultdict(lambda: defaultdict(list))
+    team_submissions = defaultdict(lambda: defaultdict(list))
     team_totals = defaultdict(int)
 
-    answers_qs = models.SessionAnswer.objects.filter(session=session).select_related('question')
+    answers_qs = (
+        models.SessionAnswer.objects
+        .filter(session=session)
+        .select_related('question')
+        .order_by('created')
+    )
     for sa in answers_qs:
         payload = sa.answer
         if payload is None:
@@ -81,7 +87,13 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
             values = payload
         else:
             values = [payload]
+        # Aggregate (legacy) flattened answers for totals/compat
         team_answers[sa.team_name][sa.question_id].extend(values)
+        # Keep detailed submissions with timestamp
+        team_submissions[sa.team_name][sa.question_id].append({
+            'values': values,
+            'created': sa.created,
+        })
 
     for team, qmap in team_answers.items():
         total = 0
@@ -102,6 +114,7 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
             'session': session,
             'questions': questions,
             'team_answers': team_answers,
+            'team_submissions': team_submissions,
             'team_totals': team_totals,
         },
     )

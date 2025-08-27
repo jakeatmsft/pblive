@@ -78,6 +78,25 @@
                                         <span style="color:#888">—</span>
                                     {% endif %}
                                 {% endwith %}
+                                {% with subs=team_submissions|lookup:team|lookup:q.id %}
+                                    {% if subs and subs|length > 1 %}
+                                        <details style="margin-top:4px;">
+                                            <summary style="cursor: pointer; color: #4183c4;">{{ subs|length }} submissions</summary>
+                                            <div style="margin-top:6px; font-size: 0.95em; line-height: 1.4;">
+                                                {% for s in subs %}
+                                                    <div>
+                                                        <span style="color:#666;">{{ s.created|date:"Y-m-d H:i:s" }}:</span>
+                                                        {% if q.type == 'draw' %}
+                                                            {{ s.values|length }} drawing(s)
+                                                        {% else %}
+                                                            {{ s.values|join:', '}}
+                                                        {% endif %}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </details>
+                                    {% endif %}
+                                {% endwith %}
                             </td>
                         {% endfor %}
                         <td data-total>{{ team_totals|lookup:team|default:0 }}</td>
