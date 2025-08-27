@@ -9,9 +9,49 @@
 
 {% block script %}
     <script>
-        const socket = pbliveConnect('{{ session.name }}');
+        function requireRegistration(sessionSlug) {
+            let team = '';
+            let code = '';
+            while (true) {
+                team = prompt('Enter your team name:');
+                if (team && team.trim().length > 0) break;
+                alert('Team name is required.');
+            }
+            const codeRe = /^[A-Za-z0-9]{5}$/;
+            while (true) {
+                code = prompt('Enter your 5-character alphanumeric code:');
+                if (code && codeRe.test(code.trim())) break;
+                alert('Code must be exactly 5 alphanumeric characters.');
+            }
 
-        socket.onmessage = (event) => {
+            return { team_name: team.trim(), code: code.trim() };
+        }
+
+        async function registerTeam(sessionSlug, payload) {
+            try {
+                const resp = await fetch(`/api/sessions/${sessionSlug}/register/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) throw new Error('Registration failed');
+                return true;
+            } catch (e) {
+                alert('Could not register team. Please try again.');
+                return false;
+            }
+        }
+
+        (async function init(){
+            const sessionSlug = '{{ session.name }}';
+            let reg = requireRegistration(sessionSlug);
+            while (!(await registerTeam(sessionSlug, reg))) {
+                reg = requireRegistration(sessionSlug);
+            }
+
+            const socket = pbliveConnect(sessionSlug);
+
+            socket.onmessage = (event) => {
             const payload = JSON.parse(event.data);
             if (payload.update_html) {
                 document.getElementById('session_main').innerHTML = payload.update_html;
@@ -22,7 +62,9 @@
         };
 
         socket.onopen = () => {
-            socket.send(JSON.stringify({action: 'join'}));
-        };
+                socket.send(JSON.stringify({action: 'join'}));
+                socket.send(JSON.stringify({action: 'register_meta', team_name: reg.team_name, code: reg.code}));
+            };
+        })();
     </script>
 {% endblock %}

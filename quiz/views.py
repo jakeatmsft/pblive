@@ -68,6 +68,33 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
     session = get_object_or_404(models.Session, pk=name)
     questions = list(session.questions.order_by('order'))
 
+    from collections import defaultdict
+    team_answers = defaultdict(lambda: defaultdict(list))
+    team_totals = defaultdict(int)
+
+    answers_qs = models.SessionAnswer.objects.filter(session=session).select_related('question')
+    for sa in answers_qs:
+        payload = sa.answer
+        if payload is None:
+            values = []
+        elif isinstance(payload, list):
+            values = payload
+        else:
+            values = [payload]
+        team_answers[sa.team_name][sa.question_id].extend(values)
+
+    for team, qmap in team_answers.items():
+        total = 0
+        for q in questions:
+            if q.type == models.Question.Type.LANDING:
+                continue
+            if q.id in qmap and qmap[q.id]:
+                try:
+                    total += int(getattr(q, 'score', 1) or 0)
+                except Exception:
+                    total += 1
+        team_totals[team] = total
+
     return render(
         request,
         'admin_session_overview.html',

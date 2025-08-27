@@ -74,7 +74,7 @@ def register_team(request: HttpRequest, slug: str):  # noqa: D401, ANN001
     team_name = str(payload.get("team_name", "")).strip()
     code = str(payload.get("code", "")).strip()
 
-    if not team_name or not (code.isdigit() and len(code) == 4):
+    if not team_name or not (__import__('re').fullmatch(r'[A-Za-z0-9]{5}', code)):
         return HttpResponseBadRequest("invalid_payload")
 
     # For now we do not persist a Team model – registration is handled over

@@ -53,10 +53,83 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
 
             # Send initial content
             await self.send_current_state()
+        elif action == "register_meta":
+            team_name = str(content.get("team_name") or "").strip()
+            code = str(content.get("code") or "").strip()
+            if team_name and code:
+                u = self.connected_users.get(self.channel_name)
+                if u is not None:
+                    u["team_name"] = team_name
+                    u["team_code"] = code
+                    await self.broadcast_sidebar()
+                    # After registering team metadata, send current state again so
+                    # client can receive personalised data such as existing answers.
+                    await self.send_current_state()
         elif action == "next":
             await self.advance_question(1)
         elif action == "prev":
             await self.advance_question(-1)
+        elif action == "answer":
+            try:
+                args = content.get("args") or []
+                qnum = int(args[0]) if len(args) >= 1 else None
+                answer_payload = args[1] if len(args) >= 2 else []
+            except Exception:
+                qnum = None
+                answer_payload = []
+
+            if qnum is None:
+                return
+
+            if answer_payload is None:
+                values = []
+            elif isinstance(answer_payload, list):
+                values = answer_payload
+            else:
+                values = [answer_payload]
+
+            from quiz import models
+            from asgiref.sync import sync_to_async
+
+            try:
+                session = await sync_to_async(models.Session.objects.get, thread_sensitive=True)(pk=self.session_slug)
+            except models.Session.DoesNotExist:
+                return
+
+            try:
+                question = await sync_to_async(models.Question.objects.get, thread_sensitive=True)(session=session, order=qnum)
+            except models.Question.DoesNotExist:
+                return
+
+            user = self.connected_users.get(self.channel_name) or {}
+            team_name = (user.get("team_name") or "").strip() or "Anonymous"
+            # Use deterministic numeric id derived from team name for per-team uniqueness
+            try:
+                import zlib
+                colour_id = int(zlib.crc32(team_name.encode("utf-8")) & 0x7FFFFFFF)
+            except Exception:
+                try:
+                    colour_id = int((user.get("colour") or [0])[0])
+                except Exception:
+                    colour_id = 0
+
+            def _save():
+                models.SessionAnswer.objects.update_or_create(
+                    session=session,
+                    question=question,
+                    user_colour_id=colour_id,
+                    defaults={
+                        "team_name": team_name,
+                        "answer": values,
+                    },
+                )
+                return True
+
+            try:
+                await sync_to_async(_save, thread_sensitive=True)()
+                await self.send_json({"answer_saved": True})
+            except Exception:
+                await self.send_json({"answer_saved": False})
         else:
             await self.send_json({"echo": content})
 
@@ -105,13 +178,43 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"update_left": event["html"]})
 
     async def render_sidebar(self) -> str:  # noqa: D401
-        # simple coloured squares
-        entries = [
-            f'<div><button class="ui button" style="background-color: {u["colour"][1]}; width: 32px; height: 32px; padding:0">{u["colour"][0]}</button></div>'
-            for u in self.connected_users.values()
-            if u["session"] == self.session_slug
-        ]
+
+        entries: list[str] = []
+
+        for u in self.connected_users.values():
+
+            if u["session"] != self.session_slug:
+
+                continue
+
+            name = u.get("team_name") or ""
+
+            colour_id = u["colour"][0]
+
+            colour_hex = u["colour"][1]
+
+            label = (
+
+                f'<span style="margin-left:8px; font-size:12px; color:#333; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px; display:inline-block;">{name}</span>'
+
+                if name else ""
+
+            )
+
+            entries.append(
+
+                f'<div style="display:flex; align-items:center; margin-bottom:4px;">'
+
+                f'<button class="ui button" title="{name}" style="background-color: {colour_hex}; width: 32px; height: 32px; padding:0">{colour_id}</button>'
+
+                f'{label}'
+
+                f'</div>'
+
+            )
+
         return "\n".join(entries) or "&nbsp;"
+
 
     async def send_current_state(self):
         """Send basic HTML placeholder until full template integration."""
@@ -188,6 +291,32 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"update_html": html})
 
         # Also send structured question data so SPA can render natively
+        # Determine if this user already submitted an answer for this question
+        # (uses the same colour id logic as in the 'answer' handler)
+        u = self.connected_users.get(self.channel_name) or {}
+        user_team = (u.get("team_name") or "").strip()
+        try:
+            import zlib
+            colour_id = int(zlib.crc32(user_team.encode("utf-8")) & 0x7FFFFFFF) if user_team else int(u.get("colour", [0])[0])
+        except Exception:
+            try:
+                colour_id = int((u.get("colour") or [0])[0])
+            except Exception:
+                colour_id = 0
+
+        from quiz import models as _models
+
+        async def _get_answer():
+            try:
+                obj = await sync_to_async(
+                    _models.SessionAnswer.objects.get, thread_sensitive=True
+                )(session=session, question=q, user_colour_id=colour_id)
+                return obj.answer
+            except _models.SessionAnswer.DoesNotExist:
+                return []
+
+        your_answer = await _get_answer()
+
         question_payload = {
             "question_num": session.question_num,
             "revealed": self.is_revealed(session.question_num),
@@ -232,6 +361,8 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
 
     async def question_update(self, event):  # noqa: D401, ANN001
         await self.send_current_state()
+
+    # Handler for messages
 
     # Handler for messages sent to group
     async def chat_message(self, event):  # noqa: D401, ANN001

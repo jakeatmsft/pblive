@@ -13,6 +13,7 @@ class QuestionInline(admin.TabularInline):
         "type",
         "prompt",
         "maximum",
+        "score",
     )
     readonly_fields = ("order",)
 
@@ -25,6 +26,14 @@ class SessionAdmin(admin.ModelAdmin):
 
 @admin.register(models.Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ("session", "order", "type", "prompt")
+    list_display = ("session", "order", "type", "prompt", "score")
     list_filter = ("type", "session")
     search_fields = ("prompt",)
+
+
+@admin.register(models.SessionAnswer)
+class SessionAnswerAdmin(admin.ModelAdmin):
+    list_display = ("session", "question", "team_name", "user_colour_id", "created")
+    list_filter = ("session", "question")
+    search_fields = ("team_name",)
+    readonly_fields = ("created",)

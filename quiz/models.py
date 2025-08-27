@@ -70,6 +70,7 @@ class Question(models.Model):
     answer_form = models.CharField(max_length=100, blank=True)
     answer_type = models.CharField(max_length=100, blank=True)
     answer_range = models.CharField(max_length=100, blank=True)
+    score = models.PositiveIntegerField(default=1)
 
     class Meta:
         unique_together = ("session", "order")

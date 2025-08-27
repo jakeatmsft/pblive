@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Button, Segment, Header, Image } from 'semantic-ui-react';
+import { Button, Segment, Header, Image, Modal } from 'semantic-ui-react';
 
-export default function MCQQuestion({ qnum, data, socket }) {
+export default function MCQQuestion({ qnum, data, socket, yourAnswer }) {
   const { prompt, image, answers, maximum } = data;
 
   const [selected, setSelected] = useState([]);
@@ -16,9 +16,25 @@ export default function MCQQuestion({ qnum, data, socket }) {
     }
   }
 
-  function submit() {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(!!(yourAnswer && yourAnswer.length));
+
+  function openConfirm() {
     if (!selected.length) return;
-    socket.emit('answer', qnum, maximum === 1 ? [selected[0]] : selected);
+    setConfirmOpen(true);
+  }
+
+  function doSubmit() {
+    if (!socket) return;
+    setSubmitting(true);
+    try {
+      socket.emit('answer', qnum, maximum === 1 ? [selected[0]] : selected);
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
+      setConfirmOpen(false);
+    }
   }
 
   return (
@@ -39,9 +55,27 @@ export default function MCQQuestion({ qnum, data, socket }) {
         ))}
       </Segment>
 
-      <Button primary disabled={!selected.length} onClick={submit}>
-        Submit
-      </Button>
+      {submitted ? (
+        <Segment secondary>you answered: {Array.isArray(yourAnswer) ? (yourAnswer.join(', ' )) : String(yourAnswer)}</Segment>
+      ) : (
+        <Button primary disabled={!selected.length} onClick={openConfirm}>
+          Submit
+        </Button>
+      )}
+
+      <Modal size="small" open={confirmOpen} onClose={() => setConfirmOpen(false)}>
+        <Modal.Header>Confirm your answer</Modal.Header>
+        <Modal.Content>
+          <p>
+            You are about to submit:{' '}
+            <strong>{maximum === 1 ? selected[0] : selected.join(', ')}</strong>
+          </p>
+        </Modal.Content>
+        <Modal.Actions>
+          <Button onClick={() => setConfirmOpen(false)} disabled={submitting}>Cancel</Button>
+          <Button primary onClick={doSubmit} loading={submitting} disabled={submitting}>Confirm</Button>
+        </Modal.Actions>
+      </Modal>
     </div>
   );
 }

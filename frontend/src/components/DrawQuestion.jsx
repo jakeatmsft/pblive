@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Header } from 'semantic-ui-react';
 
-export default function DrawQuestion({ qnum, data, socket }) {
+export default function DrawQuestion({ qnum, data, socket, yourAnswer }) {
   const { prompt, image } = data;
   const canvasRef = useRef(null);
   const [drawing, setDrawing] = useState(false);
@@ -43,6 +43,8 @@ export default function DrawQuestion({ qnum, data, socket }) {
     setDrawing(false);
   }
 
+  const answered = !!(yourAnswer && yourAnswer.length);
+
   function submit() {
     const dataUrl = canvasRef.current.toDataURL('image/png');
     socket.emit('answer', qnum, [dataUrl]);
@@ -83,9 +85,13 @@ export default function DrawQuestion({ qnum, data, socket }) {
         onTouchEnd={end}
       />
 
-      <Button primary style={{ marginTop: '1rem' }} onClick={submit}>
-        Submit drawing
-      </Button>
+      {answered ? (
+        <p style={{ marginTop: '1rem' }}>you answered: [drawing submitted]</p>
+      ) : (
+        <Button primary style={{ marginTop: '1rem' }} onClick={submit}>
+          Submit drawing
+        </Button>
+      )}
     </div>
   );
 }

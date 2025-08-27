@@ -25,6 +25,12 @@ export default function useSessionSocket(slug, enabled) {
 
     s.onopen = () => {
       s.send(JSON.stringify({ action: 'join' }));
+      try {
+        const saved = JSON.parse(localStorage.getItem(`team_${slug}`) || 'null');
+        if (saved && saved.team && saved.code) {
+          s.send(JSON.stringify({ action: 'register_meta', team_name: saved.team, code: saved.code }));
+        }
+      } catch {}
     };
 
     s.onmessage = (event) => {

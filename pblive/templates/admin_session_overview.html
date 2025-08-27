@@ -5,37 +5,88 @@
 {% block main %}
     <h1 class="ui dividing header">{{ session.title }} – Overview</h1>
 
+    <style>
+        /* Hide sidebar on overview and expand main content */
+        #pblive-left { display: none !important; }
+        #pblive-main { width: 100% !important; }
+    </style>
+
+    <div class="ui clearing segment" id="current-q-seg">
+        {% with cq=questions|index:session.question_num %}
+            <div style="float:left; line-height:34px;" id="current-q-label">
+                Current question:
+                <strong>Q{{ session.question_num }}</strong>
+                {% if cq and cq.prompt %}
+                    – {{ cq.prompt|truncatechars:80 }}
+                {% else %}
+                    – {{ cq.type|default:"" }}
+                {% endif %}
+            </div>
+        {% endwith %}
+        <div class="ui right floated buttons">
+            <button class="ui button" id="btn-prev">Previous</button>
+            <div class="or"></div>
+            <button class="ui primary button" id="btn-next">Next</button>
+        </div>
+        <div style="clear:both;"></div>
+    </div>
+
     <div class="ui segment">
-        <table class="ui celled table">
+        <table id="overview-table" class="ui celled sortable table">
             <thead>
                 <tr>
+                    <th>Team</th>
                     {% for q in questions %}
-                        <th>Q{{ forloop.counter0 }}</th>
+                        {% if forloop.counter0 == 0 %}
+                            <th>Landing</th>
+                        {% else %}
+                            <th>
+                                <div>Q{{ forloop.counter0 }} <small>({{ q|attr:'score'|default:"1" }})</small></div>
+                                {% if q.prompt %}
+                                    <div style="color:#666; font-size: 0.9em; line-height: 1.2; max-width: 220px;">
+                                        {{ q.prompt|truncatechars:36 }}
+                                    </div>
+                                {% endif %}
+                                {% if q.image %}
+                                    <div class="img-hover" style="margin-top: 4px;">
+                                        <img class="thumb" src="/image/{{ q.image }}" alt="" />
+                                        <img class="preview" src="/image/{{ q.image }}" alt="" />
+                                    </div>
+                                {% endif %}
+                            </th>
+                        {% endif %}
                     {% endfor %}
+                    <th>Total</th>
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    {% for q in questions %}
-                        <td style="vertical-align: top;">
-                            {% if forloop.counter0 == 0 %}
-                                {% include 'session_landing_admin.html' with session=session question_num=0 only %}
-                            {% else %}
-                                {% if q.type == 'mcq' %}
-                                    {% include 'question_mcq_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
-                                {% elif q.type == 'draw' %}
-                                    {% include 'question_draw_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
-                                {% elif q.type == 'random' %}
-                                    {% include 'question_random_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
-                                {% elif q.type == 'type' %}
-                                    {% include 'question_type_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
-                                {% else %}
-                                    {% include 'question_admin.html' with session=session question_num=forloop.counter0 question=q hide_foot=True only %}
-                                {% endif %}
-                            {% endif %}
-                        </td>
-                    {% endfor %}
-                </tr>
+                {% for team, qmap in team_answers|dict_items %}
+                    <tr>
+                        <td><strong>{{ team }}</strong></td>
+                        {% for q in questions %}
+                            <td>
+                                {% with ans=qmap|ensure_dict|lookup:q.id %}
+                                    {% if ans %}
+                                        {% if q.type == 'mcq' %}
+                                            {{ ans|join:', '}}
+                                        {% elif q.type == 'draw' %}
+                                            {{ ans|length }} drawing(s)
+                                        {% else %}
+                                            {{ ans|join:', '}}
+                                        {% endif %}
+                                    {% else %}
+                                        <span style="color:#888">—</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                        {% endfor %}
+                        <td data-total>{{ team_totals|lookup:team|default:0 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="{{ questions|length|add:2 }}">No team responses yet.</td>
+                    </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
@@ -48,15 +99,69 @@
 {% endblock %}
 
 {% block script %}
+    <style>
+        /* Thumbnail image and hover preview in header */
+        .img-hover { position: relative; display: inline-block; }
+        .img-hover .thumb { max-width: 128px; max-height: 128px; object-fit: contain; border: 1px solid #ddd; background: #fff; padding: 2px; }
+        .img-hover .preview { display: none; position: absolute; top: 0; left: 100%; margin-left: 8px; max-width: 480px; max-height: 480px; object-fit: contain; border: 1px solid #bbb; background: #fff; padding: 4px; box-shadow: 0 2px 12px rgba(0,0,0,0.2); z-index: 1000; }
+        .img-hover:hover .preview { display: block; }
+    </style>
     <script>
         // Keep sidebar in sync with connected users/colours
         const socket = pbliveConnect('{{ session.name }}');
+        function send(action){ try{ socket.send(JSON.stringify({action})); }catch(e){} }
+        const prevBtn=document.getElementById('btn-prev'); if(prevBtn){ prevBtn.addEventListener('click', ()=>send('prev')); }
+        const nextBtn=document.getElementById('btn-next'); if(nextBtn){ nextBtn.addEventListener('click', ()=>send('next')); }
         socket.onopen = () => socket.send(JSON.stringify({action: 'join', role: 'admin'}));
         socket.onmessage = (event) => {
             const payload = JSON.parse(event.data);
             if (payload.update_left) {
                 document.getElementById('pblive-left').innerHTML = payload.update_left;
             }
+            if (payload.question) {
+                const qnum = payload.question.question_num;
+                const prompt = (payload.question.question && payload.question.question.prompt) || '';
+                const el = document.getElementById('current-q-label');
+                if (el) {
+                    el.textContent = 'Current question: ' + 'Q' + qnum + (prompt ? ' – ' + prompt : '');
+                }
+            }
         };
+
+        (function enableSorting(){
+            const table = document.getElementById('overview-table');
+            if (!table) return;
+            const headers = table.querySelectorAll('thead th');
+            headers.forEach((th, idx) => {
+                th.style.cursor = 'pointer';
+                th.addEventListener('click', () => sortTable(idx));
+            });
+
+            function parseCell(td){
+                if (td.hasAttribute('data-total')) {
+                    return parseFloat(td.textContent)||0;
+                }
+                const txt = (td.textContent||'').trim();
+                const num = parseFloat(txt);
+                if (!isNaN(num) && /^-?\d+(\.\d+)?$/.test(txt)) return num;
+                return txt.toLowerCase();
+            }
+
+            function sortTable(col){
+                const tbody = table.tBodies[0];
+                const rows = Array.from(tbody.rows);
+                const asc = !thAsc[col];
+                rows.sort((a,b)=>{
+                    const A = parseCell(a.cells[col]);
+                    const B = parseCell(b.cells[col]);
+                    if (A<B) return asc?-1:1;
+                    if (A>B) return asc?1:-1;
+                    return 0;
+                });
+                rows.forEach(r=>tbody.appendChild(r));
+                thAsc[col]=asc;
+            }
+            const thAsc = {};
+        })();
     </script>
 {% endblock %}
