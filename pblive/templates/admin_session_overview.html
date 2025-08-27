@@ -23,11 +23,6 @@
                 {% endif %}
             </div>
         {% endwith %}
-        <div class="ui right floated buttons">
-            <button class="ui button" id="btn-prev">Previous</button>
-            <div class="or"></div>
-            <button class="ui primary button" id="btn-next">Next</button>
-        </div>
         <div style="clear:both;"></div>
     </div>
 
@@ -131,27 +126,6 @@
         .img-hover:hover .preview { display: block; }
     </style>
     <script>
-        // Keep sidebar in sync with connected users/colours
-        const socket = pbliveConnect('{{ session.name }}');
-        function send(action){ try{ socket.send(JSON.stringify({action})); }catch(e){} }
-        const prevBtn=document.getElementById('btn-prev'); if(prevBtn){ prevBtn.addEventListener('click', ()=>send('prev')); }
-        const nextBtn=document.getElementById('btn-next'); if(nextBtn){ nextBtn.addEventListener('click', ()=>send('next')); }
-        socket.onopen = () => socket.send(JSON.stringify({action: 'join', role: 'admin'}));
-        socket.onmessage = (event) => {
-            const payload = JSON.parse(event.data);
-            if (payload.update_left) {
-                document.getElementById('pblive-left').innerHTML = payload.update_left;
-            }
-            if (payload.question) {
-                const qnum = payload.question.question_num;
-                const prompt = (payload.question.question && payload.question.question.prompt) || '';
-                const el = document.getElementById('current-q-label');
-                if (el) {
-                    el.textContent = 'Current question: ' + 'Q' + qnum + (prompt ? ' – ' + prompt : '');
-                }
-            }
-        };
-
         (function enableSorting(){
             const table = document.getElementById('overview-table');
             if (!table) return;
