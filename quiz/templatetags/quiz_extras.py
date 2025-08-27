@@ -73,3 +73,18 @@ def index(sequence, position):  # noqa: ANN001
         return sequence[position]
     except (IndexError, KeyError, TypeError):
         return ""
+
+
+@register.filter(name="dict_items")
+def dict_items(value):  # noqa: ANN001
+    """Return list(value.items()) so templates can iterate key/value pairs.
+
+    Django templates cannot call methods with parentheses, so accessing
+    ``my_dict.items`` yields the method object, not the iterable. This filter
+    makes it easy to iterate in templates: ``{% for k, v in my_dict|dict_items %}``.
+    """
+
+    try:
+        return list(value.items())
+    except Exception:  # noqa: BLE001
+        return []

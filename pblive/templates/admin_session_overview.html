@@ -39,9 +39,10 @@
                     {% for q in questions %}
                         {% if forloop.counter0 == 0 %}
                             <th>Landing</th>
+                            <th style="width:64px; text-align:center;">{{ q|attr:'score'|default:"0" }}</th>
                         {% else %}
                             <th>
-                                <div>Q{{ forloop.counter0 }} <small>({{ q|attr:'score'|default:"1" }})</small></div>
+                                <div>Q{{ forloop.counter0 }}</div>
                                 {% if q.prompt %}
                                     <div style="color:#666; font-size: 0.9em; line-height: 1.2; max-width: 220px;">
                                         {{ q.prompt|truncatechars:36 }}
@@ -54,13 +55,14 @@
                                     </div>
                                 {% endif %}
                             </th>
+                            <th style="width:64px; text-align:center;">{{ q|attr:'score'|default:"1" }}</th>
                         {% endif %}
                     {% endfor %}
                     <th>Total</th>
                 </tr>
             </thead>
             <tbody>
-                {% for team, qmap in team_answers.items %}
+                {% for team, qmap in team_answers|dict_items %}
                     <tr>
                         <td><strong>{{ team }}</strong></td>
                         {% for q in questions %}
@@ -100,6 +102,15 @@
                                                 {% endfor %}
                                             </div>
                                         </details>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td style="text-align:center;">
+                                {% with s=latest_scores|lookup:team|lookup:q.id %}
+                                    {% if s or s == 0 %}
+                                        {{ s }}
+                                    {% else %}
+                                        0
                                     {% endif %}
                                 {% endwith %}
                             </td>
