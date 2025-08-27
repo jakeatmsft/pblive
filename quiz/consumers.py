@@ -269,11 +269,12 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({"update_html": "<p>No questions.</p>"})
             return
 
-        q = q_list[session.question_num]
-        
+        # Map question_num to list index: 1 => 0, 2 => 1, ...
+        idx = max(0, min(len(q_list) - 1, int(session.question_num) - 1))
+        q = q_list[idx]
+
         template_name = template_map.get(q.type)
         if not template_name:
-            
             template_name = "question_admin.html" if is_admin else "question.html"
 
         html = await sync_to_async(render_to_string)(
@@ -282,7 +283,7 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
                 "session": session,
                 "question_num": session.question_num,
                 "question": q,
-                "user": {},  # placeholder until auth/colours implemented
+                "user": {},
             },
         )
 
@@ -341,7 +342,7 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
             return
 
         total_q = await sync_to_async(session.questions.count, thread_sensitive=True)()
-        new_index = max(0, min(total_q - 1, session.question_num + delta))
+        new_index = max(0, min(total_q, session.question_num + delta))
         if new_index == session.question_num:
             return
 

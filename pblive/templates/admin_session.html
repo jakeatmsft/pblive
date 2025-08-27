@@ -15,7 +15,7 @@
             socket.send(JSON.stringify({action}));
         }
 
-        socket.onopen = () => send('join');
+        socket.onopen = () => socket.send(JSON.stringify({action: 'join', role: 'admin'}));
 
         socket.onmessage = (event) => {
             const payload = JSON.parse(event.data);
