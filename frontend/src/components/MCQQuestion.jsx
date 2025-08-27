@@ -19,6 +19,8 @@ export default function MCQQuestion({ qnum, data, socket, yourAnswer }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(!!(yourAnswer && yourAnswer.length));
+  const [submittedNow, setSubmittedNow] = useState(false);
+  const [submittedValue, setSubmittedValue] = useState([]);
 
   function openConfirm() {
     if (!selected.length) return;
@@ -29,8 +31,11 @@ export default function MCQQuestion({ qnum, data, socket, yourAnswer }) {
     if (!socket) return;
     setSubmitting(true);
     try {
-      socket.emit('answer', qnum, maximum === 1 ? [selected[0]] : selected);
+      const payload = maximum === 1 ? [selected[0]] : selected;
+      socket.emit('answer', qnum, payload);
       setSubmitted(true);
+      setSubmittedNow(true);
+      setSubmittedValue(payload);
     } finally {
       setSubmitting(false);
       setConfirmOpen(false);

@@ -62,9 +62,7 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
                     u["team_name"] = team_name
                     u["team_code"] = code
                     await self.broadcast_sidebar()
-                    # After registering team metadata, send current state again so
-                    # client can receive personalised data such as existing answers.
-                    await self.send_current_state()
+                                        await self.send_current_state()
         elif action == "next":
             await self.advance_question(1)
         elif action == "prev":
