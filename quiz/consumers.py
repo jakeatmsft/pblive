@@ -62,7 +62,7 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
                     u["team_name"] = team_name
                     u["team_code"] = code
                     await self.broadcast_sidebar()
-                                        await self.send_current_state()
+                    await self.send_current_state()
         elif action == "next":
             await self.advance_question(1)
         elif action == "prev":
@@ -289,8 +289,6 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"update_html": html})
 
         # Also send structured question data so SPA can render natively
-        # Determine if this user already submitted an answer for this question
-        # (uses the same colour id logic as in the 'answer' handler)
         u = self.connected_users.get(self.channel_name) or {}
         user_team = (u.get("team_name") or "").strip()
         try:
@@ -326,6 +324,7 @@ class SessionConsumer(AsyncJsonWebsocketConsumer):
                 "maximum": q.maximum,
                 "answer_form": q.answer_form if hasattr(q, "answer_form") else None,
             },
+            "your_answer": your_answer,
         }
 
         await self.send_json({"question": question_payload})
