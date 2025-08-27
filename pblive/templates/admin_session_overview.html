@@ -105,14 +105,13 @@
                                     {% endif %}
                                 {% endwith %}
                             </td>
-                            <td style="text-align:center;">
-                                {% with s=latest_scores|lookup:team|lookup:q.id %}
-                                    {% if s or s == 0 %}
-                                        {{ s }}
-                                    {% else %}
-                                        0
-                                    {% endif %}
-                                {% endwith %}
+                            <td style="text-align:center; width: 72px;">
+                                <input type="number" min="0" step="1" class="score-input"
+                                       data-session="{{ session.name }}"
+                                       data-team="{{ team }}"
+                                       data-question="{{ q.id }}"
+                                       value="{% with s=latest_scores|lookup:team|lookup:q.id %}{% if s or s == 0 %}{{ s }}{% else %}0{% endif %}{% endwith %}"
+                                       style="width:64px; text-align:center;" />
                             </td>
                         {% endfor %}
                         <td data-total>{{ team_totals|lookup:team|default:0 }}</td>
@@ -140,6 +139,41 @@
         .img-hover:hover .preview { display: block; }
     </style>
     <script>
+        // Double-click to set score to question default
+        document.addEventListener('dblclick', function(e){
+            const el = e.target;
+            if (el && el.classList && el.classList.contains('score-input')) {
+                try {
+                    const table = document.getElementById('overview-table');
+                    const cell = el.closest('td');
+                    const row = el.closest('tr');
+                    const cellIndex = Array.prototype.indexOf.call(row.children, cell);
+                    const headerCell = table.tHead.rows[0].cells[cellIndex];
+                    const defaultScore = parseInt((headerCell.textContent||'').trim()) || 0;
+                    el.value = defaultScore;
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                } catch(err) {}
+            }
+        });
+
+        // Persist score changes
+        document.addEventListener('change', async function(e){
+            const el = e.target;
+            if (el && el.classList && el.classList.contains('score-input')) {
+                const slug = el.getAttribute('data-session');
+                const team = el.getAttribute('data-team');
+                const qid = parseInt(el.getAttribute('data-question'));
+                const score = parseInt(el.value || "0") || 0;
+                try {
+                    await fetch(`/api/sessions/${slug}/answer/score/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ team_name: team, question_id: qid, score })
+                    });
+                } catch(err) { }
+            }
+        });
+
         // Keep sidebar in sync with connected users/colours and allow prev/next
         const socket = pbliveConnect('{{ session.name }}');
         function send(action){ try{ socket.send(JSON.stringify({action})); }catch(e){} }

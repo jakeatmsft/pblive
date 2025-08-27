@@ -16,5 +16,6 @@ urlpatterns = [
     path('api/sessions/', api_views.list_sessions, name='api_sessions'),
     path('api/sessions/<slug:slug>/', api_views.session_detail, name='api_session_detail'),
     path('api/sessions/<slug:slug>/register/', api_views.register_team, name='api_register_team'),
+    path('api/sessions/<slug:slug>/answer/score/', api_views.update_answer_score, name='api_update_answer_score'),
 # Deprecated duplicate; route moved to project urls to avoid collision with Django admin catch-all.
 ]

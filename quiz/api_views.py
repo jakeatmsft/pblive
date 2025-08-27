@@ -80,3 +80,67 @@ def register_team(request: HttpRequest, slug: str):  # noqa: D401, ANN001
     # For now we do not persist a Team model – registration is handled over
     # websocket when the user connects.  API simply echoes validation success.
     return JsonResponse({"ok": True})
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def update_answer_score(request: HttpRequest, slug: str):  # noqa: D401, ANN001
+    """Update the score for a team's latest answer for a question in a session.
+
+    Expected JSON body::
+
+        {"team_name": "Team A", "question_id": 42, "score": 1}
+    """
+
+    try:
+        payload = json.loads(request.body.decode())
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("invalid_json")
+
+    team_name = str(payload.get("team_name") or "").strip()
+    try:
+        question_id = int(payload.get("question_id"))
+    except Exception:
+        return HttpResponseBadRequest("invalid_question_id")
+    try:
+        score_val = int(payload.get("score"))
+    except Exception:
+        return HttpResponseBadRequest("invalid_score")
+
+    if not team_name:
+        return HttpResponseBadRequest("invalid_team")
+
+    try:
+        session = models.Session.objects.get(pk=slug)
+    except models.Session.DoesNotExist:
+        return HttpResponseBadRequest("session_not_found")
+
+    try:
+        question = models.Question.objects.get(pk=question_id, session=session)
+    except models.Question.DoesNotExist:
+        return HttpResponseBadRequest("question_not_found")
+
+    # Derive the same anonymous id as used by websocket consumer
+    try:
+        import zlib
+        colour_id = int(zlib.crc32(team_name.encode("utf-8")) & 0x7FFFFFFF)
+    except Exception:
+        colour_id = 0
+
+    # Update or create the answer record score
+    obj, _ = models.SessionAnswer.objects.get_or_create(
+        session=session,
+        question=question,
+        user_colour_id=colour_id,
+        defaults={
+            "team_name": team_name,
+            "answer": [],
+            "score": score_val,
+        },
+    )
+    if obj.pk:
+        obj.team_name = team_name or obj.team_name
+        obj.score = score_val
+        obj.save(update_fields=["team_name", "score"])
+
+    return JsonResponse({"ok": True, "score": obj.score})
