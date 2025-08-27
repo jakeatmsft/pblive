@@ -60,12 +60,12 @@
                 </tr>
             </thead>
             <tbody>
-                {% for team, qmap in team_answers|dict_items %}
+                {% for team, qmap in team_answers.items %}
                     <tr>
                         <td><strong>{{ team }}</strong></td>
                         {% for q in questions %}
                             <td>
-                                {% with ans=qmap|ensure_dict|lookup:q.id %}
+                                {% with ans=qmap|lookup:q.id %}
                                     {% if ans %}
                                         {% if q.type == 'mcq' %}
                                             {{ ans|join:', '}}

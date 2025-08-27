@@ -101,6 +101,8 @@ def admin_session_overview(request, name):  # noqa: D401, ANN001
         {
             'session': session,
             'questions': questions,
+            'team_answers': team_answers,
+            'team_totals': team_totals,
         },
     )
 

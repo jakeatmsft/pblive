@@ -44,10 +44,14 @@ export default function DrawQuestion({ qnum, data, socket, yourAnswer }) {
   }
 
   const answered = !!(yourAnswer && yourAnswer.length);
+  const [submittedNow, setSubmittedNow] = useState(false);
+  const [submittedValue, setSubmittedValue] = useState(['']);
 
   function submit() {
     const dataUrl = canvasRef.current.toDataURL('image/png');
     socket.emit('answer', qnum, [dataUrl]);
+    setSubmittedNow(true);
+    setSubmittedValue([dataUrl]);
   }
 
   // Load base image and draw onto canvas, scaling to fit
@@ -85,8 +89,10 @@ export default function DrawQuestion({ qnum, data, socket, yourAnswer }) {
         onTouchEnd={end}
       />
 
-      {answered ? (
-        <p style={{ marginTop: '1rem' }}>you answered: [drawing submitted]</p>
+      {answered || submittedNow ? (
+        <p style={{ marginTop: '1rem', wordBreak: 'break-all' }}>
+          you answered: {String((submittedNow ? submittedValue : yourAnswer)[0])}
+        </p>
       ) : (
         <Button primary style={{ marginTop: '1rem' }} onClick={submit}>
           Submit drawing
